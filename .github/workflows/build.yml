@@ -1,0 +1,40 @@
+name: Build CORROTTI BITCRUSH (Windows VST3)
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure (Visual Studio 2022, x64)
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64 -DCORROTTI_BUILD_HOSTCHECK=ON
+
+      - name: Build VST3 + Standalone
+        run: cmake --build build --config Release --target CorrottiBitcrush_VST3 CorrottiBitcrush_Standalone --parallel
+
+      - name: Upload VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: CORROTTI-BITCRUSH-VST3-Windows-x64
+          path: build/CorrottiBitcrush_artefacts/Release/VST3/
+
+      - name: Upload Standalone
+        uses: actions/upload-artifact@v4
+        with:
+          name: CORROTTI-BITCRUSH-Standalone-Windows-x64
+          path: build/CorrottiBitcrush_artefacts/Release/Standalone/
+
+      - name: DSP tests
+        run: |
+          cmake --build build --config Release --target corrotti_dsp_tests --parallel
+          build/Release/corrotti_dsp_tests.exe
+
+      - name: Load the VST3 like a DAW (host check)
+        run: |
+          cmake --build build --config Release --target CorrottiHostCheck --parallel
+          & "build/CorrottiHostCheck_artefacts/Release/CorrottiHostCheck.exe" "build/CorrottiBitcrush_artefacts/Release/VST3/CORROTTI BITCRUSH.vst3"
